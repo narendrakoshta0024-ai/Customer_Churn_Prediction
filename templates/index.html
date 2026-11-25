@@ -1,0 +1,638 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Customer Churn Prediction | Churn AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <h2>Churn AI</h2>
+
+        <nav>
+            <a href="/" class="active">Dashboard</a>
+            <a href="#prediction">Prediction</a>
+            <a href="#about">About Model</a>
+            <a href="/history">History</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>Customer Analytics</p>
+            <small>Powered by XGBoost</small>
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Header -->
+        <header class="header">
+            <div>
+                <h1>Customer Churn Prediction</h1>
+                <p>AI-powered customer retention analytics</p>
+            </div>
+        </header>
+
+        <!-- Dynamic Dashboard Cards -->
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <h3>Total Predictions</h3>
+                <p>{{ stats.total }}</p>
+                <small>All prediction records</small>
+            </div>
+
+            <div class="stat-card">
+                <h3>Churn Predictions</h3>
+                <p>{{ stats.churn }}</p>
+                <small>Predicted churn customers</small>
+            </div>
+
+            <div class="stat-card">
+                <h3>No Churn Predictions</h3>
+                <p>{{ stats.no_churn }}</p>
+                <small>Predicted retained customers</small>
+            </div>
+
+            <div class="stat-card">
+                <h3>High Risk</h3>
+                <p>{{ stats.high_risk }}</p>
+                <small>High-risk predictions</small>
+            </div>
+
+        </section>
+
+        <!-- Analytics Charts -->
+
+        <section class="charts-grid">
+
+            <div class="card chart-card">
+
+                <h2>Churn Distribution</h2>
+
+                <p>Churn vs No Churn predictions</p>
+
+                <div class="chart-container">
+                    <canvas id="churnChart"></canvas>
+                </div>
+
+            </div>
+
+
+            <div class="card chart-card">
+
+                <h2>Risk Distribution</h2>
+
+                <p>Customer prediction risk categories</p>
+
+                <div class="chart-container">
+                    <canvas id="riskChart"></canvas>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section class="card performance-section">
+
+            <div class="section-heading">
+                <h2>Model Performance</h2>
+
+                <p>
+                    Evaluated Records:
+                    <strong>{{ performance.evaluated }}</strong>
+                </p>
+            </div>
+
+            {% if performance.evaluated > 0 %}
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <h3>Accuracy</h3>
+                    <p>{{ performance.accuracy }}%</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Precision</h3>
+                    <p>{{ performance.precision }}%</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Recall</h3>
+                    <p>{{ performance.recall }}%</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>F1 Score</h3>
+                    <p>{{ performance.f1_score }}%</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>ROC-AUC</h3>
+
+                    <p>
+                        {% if performance.roc_auc is not none %}
+                            {{ performance.roc_auc }}%
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </p>
+                </div>
+
+            </div>
+
+            <h3>Confusion Matrix</h3>
+
+            <div class="table-container">
+
+                <table class="history-table">
+
+                    <thead>
+                        <tr>
+                            <th>Actual / Predicted</th>
+                            <th>No Churn</th>
+                            <th>Churn</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <th>Actual No Churn</th>
+                            <td>{{ performance.tn }}</td>
+                            <td>{{ performance.fp }}</td>
+                        </tr>
+
+                        <tr>
+                            <th>Actual Churn</th>
+                            <td>{{ performance.fn }}</td>
+                            <td>{{ performance.tp }}</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <p>
+                Model performance will appear after actual customer
+                outcomes have been recorded.
+            </p>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- Error Message -->
+        {% if error %}
+        <div class="error">
+            {{ error }}
+        </div>
+        {% endif %}
+
+
+        <!-- Prediction Form -->
+        <section class="card" id="prediction">
+
+            <div class="section-heading">
+                <h2>Customer Information</h2>
+                <p>Enter customer details to predict churn probability.</p>
+            </div>
+
+
+            <form method="POST">
+
+                <!-- Personal Information -->
+                <h3 class="form-section-title">Personal Information</h3>
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label>Gender</label>
+                        <select name="gender" required>
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Senior Citizen</label>
+                        <select name="SeniorCitizen" required>
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Partner</label>
+                        <select name="Partner" required>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Dependents</label>
+                        <select name="Dependents" required>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+
+                </div>
+
+
+                <!-- Account Information -->
+                <h3 class="form-section-title">Account Information</h3>
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label>Tenure (Months)</label>
+                        <input type="number"
+                               name="tenure"
+                               min="0"
+                               max="72"
+                               placeholder="Enter tenure"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Contract</label>
+                        <select name="Contract" required>
+                            <option value="Month-to-month">Month-to-month</option>
+                            <option value="One year">One year</option>
+                            <option value="Two year">Two year</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Paperless Billing</label>
+                        <select name="PaperlessBilling" required>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Payment Method</label>
+                        <select name="PaymentMethod" required>
+                            <option value="Electronic check">Electronic check</option>
+                            <option value="Mailed check">Mailed check</option>
+                            <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+                            <option value="Credit card (automatic)">Credit card (automatic)</option>
+                        </select>
+                    </div>
+
+                </div>
+
+
+                <!-- Services Information -->
+                <h3 class="form-section-title">Services Information</h3>
+
+                <div class="form-grid">
+
+                    
+                <div class="form-group">
+                    <label>Phone Service</label>
+                    <select name="PhoneService" id="PhoneService" required>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Multiple Lines</label>
+                    <select name="MultipleLines" id="MultipleLines" required>
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No phone service">No phone service</option>
+                    </select>
+                </div>
+
+                <!-- Internet services -->
+                                    
+                <div class="form-group">
+                    <label>Internet Service</label>
+                    <select name="InternetService" id="InternetService" required>
+                        <option value="DSL">DSL</option>
+                        <option value="Fiber optic">Fiber optic</option>
+                        <option value="No">No</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Online Security</label>
+                    <select name="OnlineSecurity" class="internet-service" required>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                        <option value="No internet service">No internet service</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Online Backup</label>
+                    <select name="OnlineBackup" class="internet-service" required>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                        <option value="No internet service">No internet service</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Device Protection</label>
+                    <select name="DeviceProtection" class="internet-service" required>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                        <option value="No internet service">No internet service</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Tech Support</label>
+                    <select name="TechSupport" class="internet-service" required>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                        <option value="No internet service">No internet service</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Streaming TV</label>
+                    <select name="StreamingTV" class="internet-service" required>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                        <option value="No internet service">No internet service</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Streaming Movies</label>
+                    <select name="StreamingMovies" class="internet-service" required>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                        <option value="No internet service">No internet service</option>
+                    </select>
+                </div>
+
+
+
+                <!-- Billing Information -->
+                <h3 class="form-section-title">Billing Information</h3>
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label>Monthly Charges ($)</label>
+                        <input type="number"
+                               name="MonthlyCharges"
+                               min="0"
+                               step="0.01"
+                               placeholder="Enter monthly charges"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Total Charges ($)</label>
+                        <input type="number"
+                               name="TotalCharges"
+                               min="0"
+                               step="0.01"
+                               placeholder="Enter total charges"
+                               required>
+                    </div>
+
+                </div>
+
+
+                <!-- Submit Button -->
+                <button type="submit" class="predict-btn">
+                    Predict Customer Churn
+                </button>
+
+            </form>
+
+        </section>
+
+
+        <!-- Prediction Results -->
+        {% if result %}
+
+        <section class="card result-card">
+
+            <div class="section-heading">
+                <h2>Prediction Results</h2>
+                <p>Model prediction for the submitted customer.</p>
+            </div>
+
+            <div class="prediction-status">
+                <span>Prediction</span>
+                <h2>{{ result.prediction }}</h2>
+            </div>
+
+
+            <div class="probability-section">
+
+                <div class="probability-heading">
+                    <span>Churn Probability</span>
+                    <strong>{{ result.churn_probability }}%</strong>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill churn-fill"
+                         style="width: {{ result.churn_probability }}%;">
+                    </div>
+                </div>
+
+
+                <div class="probability-heading">
+                    <span>No Churn Probability</span>
+                    <strong>{{ result.no_churn_probability }}%</strong>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill no-churn-fill"
+                         style="width: {{ result.no_churn_probability }}%;">
+                    </div>
+                </div>
+
+            </div>
+
+
+            <div class="risk-section">
+                <span>Risk Category</span>
+                <strong class="risk-badge risk-{{ result.risk|lower }}">
+                    {{ result.risk }} Risk
+                </strong>
+            </div>
+
+
+            <!-- SHAP EXPLAINABILITY SECTION -->
+
+            <div class="shap-section">
+
+                <div class="shap-heading">
+                    <h3>Why This Prediction?</h3>
+
+                    <p>
+                        Top factors influencing this customer's
+                        churn prediction.
+                    </p>
+                </div>
+
+                {% if result.top_factors %}
+
+                <div class="shap-factor-list">
+
+                    {% for factor in result.top_factors %}
+
+                    <div class="shap-factor-card">
+
+                        <div class="shap-factor-info">
+
+                            <h4>{{ factor.feature }}</h4>
+
+                            <span class="
+                                shap-direction
+                                {% if factor.direction == 'Increases Churn' %}
+                                    increases-churn
+                                {% else %}
+                                    decreases-churn
+                                {% endif %}
+                            ">
+                                {% if factor.direction == 'Increases Churn' %}
+                                    ↑ Increases Churn
+                                {% else %}
+                                    ↓ Decreases Churn
+                                {% endif %}
+                            </span>
+
+                        </div>
+
+                        <div class="shap-impact">
+
+                            <span>SHAP Impact</span>
+
+                            <strong>{{ factor.impact }}</strong>
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+                {% else %}
+
+                <p>No SHAP explanation available.</p>
+
+                {% endif %}
+
+                <p class="shap-note">
+                    SHAP values explain the model's contribution
+                    for individual features. They do not prove
+                    that a feature causes customer churn.
+                </p>
+
+            </div>
+
+
+            <p class="result-note">
+                This prediction is an estimate from the trained ML model,
+                not a guarantee of customer behavior.
+            </p>
+
+        </section>
+
+        {% endif %}
+
+        {% if result.waterfall_plot %}
+
+        <div class="waterfall-section">
+
+            <h3>Customer Prediction Breakdown</h3>
+
+            <p>
+                Detailed visualization of how different
+                features influenced this prediction.
+            </p>
+
+            <img
+                src="{{ url_for('static', filename=result.waterfall_plot) }}"
+                alt="SHAP Waterfall Plot"
+                class="waterfall-image"
+            >
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- About Model -->
+        <section class="card" id="about">
+
+            <h2>About This Model</h2>
+
+            <p>
+                This application uses a trained XGBoost classification
+                pipeline to predict customer churn.
+            </p>
+
+            <p>
+                The model processes customer information, account details,
+                subscribed services and billing information to estimate
+                churn probability.
+            </p>
+
+            <p>
+                Model evaluation ROC-AUC: 0.839
+            </p>
+
+        </section>
+
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Customer Churn Prediction Project | Machine Learning</p>
+        </footer>
+
+    </main>
+
+</div>
+            <script> window.dashboardData = {
+                    churn: {{ stats.churn | tojson }},
+                    noChurn: {{ stats.no_churn | tojson }},
+                    lowRisk: {{ stats.low_risk | tojson }},
+                    mediumRisk: {{ stats.medium_risk | tojson }},
+                    highRisk: {{ stats.high_risk | tojson }}
+                };
+            </script>
+
+
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Prediction History | Churn AI</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+ 
+<body>
+
+<div class="container">
+
+    <aside class="sidebar">
+
+        <h2>Churn AI</h2>
+
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/#prediction">Prediction</a>
+            <a href="/history" class="active">History</a>
+            <a href="/#about">About Model</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>Customer Analytics</p>
+            <small>Powered by XGBoost</small>
+        </div>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="header">
+            <div>
+                <h1>Prediction History</h1>
+                <p>Review previously generated predictions.</p>
+            </div>
+        </header>
+
+
+        <section class="card">
+
+            <div class="section-heading">
+                <h2>All Predictions</h2>
+                <p>
+                    Total records:
+                    <strong>{{ predictions|length }}</strong>
+                </p>
+            </div>
+
+            {% if predictions %}
+
+            <div class="table-container">
+
+                <table class="history-table">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Prediction</th>
+                            <th>Churn Probability</th>
+                            <th>No Churn Probability</th>
+                            <th>Risk</th>
+                            <th>Date & Time</th>
+                            <th>Actual Outcome</th>
+                            <th>Update Outcome</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for prediction in predictions %}
+
+                        <tr>
+
+                            <td>{{ prediction.id }}</td>
+
+                            <td>
+                                <span class="history-prediction">
+                                    {{ prediction.prediction }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ prediction.churn_probability }}%
+                            </td>
+
+                            <td>
+                                {{ prediction.no_churn_probability }}%
+                            </td>
+
+                            <td>
+                                <span class="risk-badge risk-{{ prediction.risk|lower }}">
+                                    {{ prediction.risk }}
+                                </span>
+                            </td>
+
+                            <td>{{ prediction.created_at }}</td>
+
+
+                        <td>
+                            {% if prediction.actual_outcome %}
+                                {{ prediction.actual_outcome }}
+                            {% else %}
+                                <span class="pending">Pending</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if not prediction.actual_outcome %}
+
+                                <form
+                                    action="{{ url_for('update_actual_outcome',
+                                                    prediction_id=prediction.id) }}"
+                                    method="POST"
+                                >
+
+                                    <select name="actual_outcome" required>
+                                        <option value="">Select Outcome</option>
+                                        <option value="Churn">Churn</option>
+                                        <option value="No Churn">No Churn</option>
+                                    </select>
+
+                                    <button type="submit">
+                                        Update
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+                                Updated
+                            {% endif %}
+                        </td>
+
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-history">
+                <h3>No Predictions Yet</h3>
+                <p>
+                    Your prediction records will appear here
+                    after you submit customer details.
+                </p>
+
+                <a href="/" class="history-link">
+                    Go to Dashboard
+                </a>
+            </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>
