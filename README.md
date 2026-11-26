@@ -141,7 +141,7 @@ The web application provides:
 ![SHAP Explanation](screenshots/explainability.png)
 
 ### Prediction HISTORY
-! [History](screenshots/history.png)
+![History](screenshots/history.png)
 
 ## Project Structure
 
