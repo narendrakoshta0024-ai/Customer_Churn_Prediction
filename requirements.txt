@@ -6,3 +6,4 @@ numpy==2.5.4
 matplotlib==3.11.2
 scikit-learn==1.9.1
 xgboost==3.4.1
+gunicorn==27.0.1
