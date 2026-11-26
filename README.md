@@ -8,6 +8,12 @@ Customer churn occurs when customers stop using a company's products or services
 
 This project uses historical telecom customer data to predict whether a customer is likely to churn.
 
+## Live Demo
+
+Try the deployed application:
+
+https://customer-churn-prediction-93iq.onrender.com
+
 ## Key Features
 
 - Customer churn prediction using Machine Learning
